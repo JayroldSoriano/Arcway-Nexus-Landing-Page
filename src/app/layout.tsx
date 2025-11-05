@@ -22,7 +22,7 @@ export default function RootLayout({
         <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden">
           <div className="layout-container flex h-full grow flex-col">
         <Header />
-            <main className="flex flex-col gap-10">{children}</main>
+            <main className="flex flex-col gap-24">{children}</main>
         <Footer />
           </div>
         </div>
