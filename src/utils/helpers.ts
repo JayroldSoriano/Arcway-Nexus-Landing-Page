@@ -78,10 +78,82 @@ export function resetConversationId(storageKey: string = 'chatbot_conversation_i
   try {
     const newId = generateConversationId()
     sessionStorage.setItem(storageKey, newId)
+    // Also reset message count for the new conversation
+    resetMessageCount(newId)
     return newId
   } catch (error) {
     console.warn('Failed to reset conversation ID in sessionStorage:', error)
     return generateConversationId()
+  }
+}
+
+/**
+ * Get message count for a conversation from localStorage
+ */
+export function getMessageCount(conversationId: string): number {
+  if (typeof window === 'undefined') {
+    return 0
+  }
+
+  try {
+    const storageKey = `chatbot_message_count_${conversationId}`
+    const count = localStorage.getItem(storageKey)
+    return count ? parseInt(count, 10) : 0
+  } catch (error) {
+    console.warn('Failed to get message count from localStorage:', error)
+    return 0
+  }
+}
+
+/**
+ * Increment and save message count for a conversation
+ */
+export function incrementMessageCount(conversationId: string): number {
+  if (typeof window === 'undefined') {
+    return 0
+  }
+
+  try {
+    const storageKey = `chatbot_message_count_${conversationId}`
+    const currentCount = getMessageCount(conversationId)
+    const newCount = currentCount + 1
+    localStorage.setItem(storageKey, newCount.toString())
+    return newCount
+  } catch (error) {
+    console.warn('Failed to save message count to localStorage:', error)
+    return 0
+  }
+}
+
+/**
+ * Reset message count for a conversation
+ */
+export function resetMessageCount(conversationId: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    const storageKey = `chatbot_message_count_${conversationId}`
+    localStorage.removeItem(storageKey)
+  } catch (error) {
+    console.warn('Failed to reset message count in localStorage:', error)
+  }
+}
+
+/**
+ * Set message count for a conversation (useful for initialization)
+ */
+export function setMessageCount(conversationId: string, count: number): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  try {
+    const storageKey = `chatbot_message_count_${conversationId}`
+    localStorage.setItem(storageKey, count.toString())
+  } catch (error) {
+    console.warn('Failed to set message count in localStorage:', error)
   }
 }
 
