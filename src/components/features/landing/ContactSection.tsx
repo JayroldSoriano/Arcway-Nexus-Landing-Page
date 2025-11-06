@@ -1,12 +1,39 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
+import { getOrCreateConversationId, resetConversationId } from '@/utils/helpers'
 
 interface Message {
   id: string
   text: string
   sender: 'user' | 'bot'
   timestamp: Date
+}
+
+/**
+ * Webhook Logger Utility
+ * Provides structured logging for webhook operations
+ */
+const webhookLogger = {
+  info: (message: string, data?: Record<string, unknown>) => {
+    console.log(`[Webhook] [INFO] ${message}`, data ? { ...data } : '')
+  },
+  warn: (message: string, data?: Record<string, unknown>) => {
+    console.warn(`[Webhook] [WARN] ${message}`, data ? { ...data } : '')
+  },
+  error: (message: string, error?: unknown, data?: Record<string, unknown>) => {
+    console.error(`[Webhook] [ERROR] ${message}`, {
+      error: error instanceof Error ? {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+      } : error,
+      ...data,
+    })
+  },
+  success: (message: string, data?: Record<string, unknown>) => {
+    console.log(`[Webhook] [SUCCESS] ${message}`, data ? { ...data } : '')
+  },
 }
 
 export const ContactSection: React.FC = () => {
@@ -20,8 +47,20 @@ export const ContactSection: React.FC = () => {
   ])
   const [inputValue, setInputValue] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [conversationId, setConversationId] = useState<string>('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Initialize conversation ID on component mount
+  useEffect(() => {
+    const id = getOrCreateConversationId()
+    setConversationId(id)
+    webhookLogger.info('Conversation ID initialized', {
+      component: 'ContactSection',
+      conversationId: id,
+      timestamp: new Date().toISOString(),
+    })
+  }, [])
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -45,36 +84,223 @@ export const ContactSection: React.FC = () => {
     setInputValue('')
     setIsLoading(true)
 
-    try {
-      // Webhook placeholder - replace with your actual webhook URL
-      const WEBHOOK_URL = process.env.NEXT_PUBLIC_CHATBOT_WEBHOOK_URL || ''
+    const requestStartTime = Date.now()
+    const messageId = userMessage.id
 
-      if (WEBHOOK_URL) {
-        const response = await fetch(WEBHOOK_URL, {
+    try {
+      // Use API proxy route to avoid CORS issues
+      // The API route will handle forwarding to the actual webhook
+      const API_URL = '/api/chatbot'
+      const WEBHOOK_URL_ENABLED = process.env.NEXT_PUBLIC_CHATBOT_WEBHOOK_URL || ''
+
+      // Log webhook configuration check
+      if (!WEBHOOK_URL_ENABLED) {
+        webhookLogger.warn('Webhook URL not configured', {
+          component: 'ContactSection',
+          messageId,
+          timestamp: new Date().toISOString(),
+        })
+      } else {
+        webhookLogger.info('Webhook proxy configured', {
+          component: 'ContactSection',
+          messageId,
+          apiUrl: API_URL,
+          timestamp: new Date().toISOString(),
+        })
+      }
+
+      if (WEBHOOK_URL_ENABLED) {
+        // Use the conversation ID from state, or generate a new one if not set
+        const currentConversationId = conversationId || getOrCreateConversationId()
+        if (!conversationId) {
+          setConversationId(currentConversationId)
+        }
+
+        const requestPayload = {
+          message: userMessage.text,
+          conversation_id: currentConversationId,
+        }
+
+        // Log request initiation
+        webhookLogger.info('Initiating webhook request via proxy', {
+          component: 'ContactSection',
+          messageId,
+          messageLength: userMessage.text.length,
+          conversationId: requestPayload.conversation_id,
+          timestamp: new Date().toISOString(),
+        })
+
+        try {
+          // Always use the API proxy route (no CORS issues)
+          const response = await fetch(API_URL, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            message: userMessage.text,
-            conversation_id: 'placeholder', // Generate or track conversation ID
-          }),
+            body: JSON.stringify(requestPayload),
+          })
+
+          const requestDuration = Date.now() - requestStartTime
+
+          // Log response received
+          webhookLogger.info('Webhook response received', {
+            component: 'ContactSection',
+            messageId,
+            status: response.status,
+            statusText: response.statusText,
+            duration: `${requestDuration}ms`,
+            timestamp: new Date().toISOString(),
         })
 
-        if (response.ok) {
-          const data = await response.json()
-          const botMessage: Message = {
+          if (response.ok) {
+            try {
+              const responseData = await response.json()
+              
+              // Log the actual response structure for debugging
+              webhookLogger.info('Response data received from API', {
+                component: 'ContactSection',
+                messageId,
+                responseType: typeof responseData,
+                responseKeys: typeof responseData === 'object' && responseData !== null 
+                  ? Object.keys(responseData) 
+                  : 'N/A',
+                responsePreview: JSON.stringify(responseData).substring(0, 500),
+                timestamp: new Date().toISOString(),
+              })
+              
+              // Extract response text from various possible structures
+              let responseText: string | undefined
+              
+              if (typeof responseData === 'object' && responseData !== null) {
+                // Try different possible field names
+                responseText = (responseData as any).response || 
+                              (responseData as any).message || 
+                              (responseData as any).text ||
+                              (responseData as any).content ||
+                              (responseData as any).answer
+                
+                // If it's an array, try to get the first element
+                if (!responseText && Array.isArray(responseData) && responseData.length > 0) {
+                  const firstItem = responseData[0]
+                  responseText = firstItem?.response || firstItem?.message || firstItem?.text
+                }
+              } else if (typeof responseData === 'string') {
+                // If response is a plain string
+                responseText = responseData
+              }
+              
+              // Log what we extracted
+              webhookLogger.info('Extracted response text', {
+                component: 'ContactSection',
+                messageId,
+                hasResponseText: !!responseText,
+                responseTextLength: responseText?.length || 0,
+                timestamp: new Date().toISOString(),
+              })
+              
+              // Log successful response
+              webhookLogger.success('Webhook request successful', {
+                component: 'ContactSection',
+                messageId,
+                status: response.status,
+                hasResponse: !!responseData,
+                hasResponseText: !!responseText,
+                duration: `${requestDuration}ms`,
+                timestamp: new Date().toISOString(),
+              })
+
+              const botMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                text: responseText || 'Thank you for your message. We will get back to you soon!',
+                sender: 'bot',
+                timestamp: new Date(),
+              }
+              setMessages((prev) => [...prev, botMessage])
+
+              // Log message added to chat
+              webhookLogger.info('Bot response message added to chat', {
+                component: 'ContactSection',
+                messageId,
+                botMessageId: botMessage.id,
+                responseLength: botMessage.text.length,
+                timestamp: new Date().toISOString(),
+              })
+            } catch (parseError) {
+              const parseDuration = Date.now() - requestStartTime
+              webhookLogger.error(
+                'Failed to parse webhook response as JSON',
+                parseError,
+                {
+                  component: 'ContactSection',
+                  messageId,
+                  status: response.status,
+                  statusText: response.statusText,
+                  duration: `${parseDuration}ms`,
+                  timestamp: new Date().toISOString(),
+                }
+              )
+              throw new Error('Invalid JSON response from webhook')
+            }
+          } else {
+            // Try to get error response body
+            let errorBody: string | undefined
+            try {
+              errorBody = await response.text()
+            } catch {
+              // Ignore errors reading error body
+            }
+
+            const errorDuration = Date.now() - requestStartTime
+            const error = new Error(
+              `Webhook request failed with status ${response.status}: ${response.statusText}`
+            )
+
+            webhookLogger.error(
+              'Webhook request failed with non-OK status',
+              error,
+              {
+                component: 'ContactSection',
+                messageId,
+                status: response.status,
+                statusText: response.statusText,
+                errorBody: errorBody?.substring(0, 500),
+                duration: `${errorDuration}ms`,
+                timestamp: new Date().toISOString(),
+              }
+            )
+
+            throw error
+          }
+        } catch (fetchError) {
+          const fetchDuration = Date.now() - requestStartTime
+          
+          webhookLogger.error(
+            'Network error during webhook request',
+            fetchError,
+            {
+              component: 'ContactSection',
+              messageId,
+              duration: `${fetchDuration}ms`,
+              timestamp: new Date().toISOString(),
+            }
+          )
+          
+          const errorMessage: Message = {
             id: (Date.now() + 1).toString(),
-            text: data.response || 'Thank you for your message. We will get back to you soon!',
+            text: 'Sorry, I encountered an error. Please try again later or contact us directly.',
             sender: 'bot',
             timestamp: new Date(),
           }
-          setMessages((prev) => [...prev, botMessage])
-        } else {
-          throw new Error('Webhook request failed')
+          setMessages((prev) => [...prev, errorMessage])
         }
       } else {
         // Fallback response when webhook is not configured
+        webhookLogger.info('Using fallback response (webhook not configured)', {
+          component: 'ContactSection',
+          messageId,
+          timestamp: new Date().toISOString(),
+        })
+
         setTimeout(() => {
           const botMessage: Message = {
             id: (Date.now() + 1).toString(),
@@ -84,11 +310,31 @@ export const ContactSection: React.FC = () => {
           }
           setMessages((prev) => [...prev, botMessage])
           setIsLoading(false)
+
+          webhookLogger.info('Fallback response message added to chat', {
+            component: 'ContactSection',
+            messageId,
+            botMessageId: botMessage.id,
+            timestamp: new Date().toISOString(),
+          })
         }, 1000)
         return
       }
     } catch (error) {
-      console.error('Error sending message to webhook:', error)
+      const totalDuration = Date.now() - requestStartTime
+      
+      webhookLogger.error(
+        'Error in webhook message handling',
+        error,
+        {
+          component: 'ContactSection',
+          messageId,
+          userMessage: userMessage.text.substring(0, 100),
+          duration: `${totalDuration}ms`,
+          timestamp: new Date().toISOString(),
+        }
+      )
+
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: 'Sorry, I encountered an error. Please try again later or contact us directly.',
@@ -96,8 +342,22 @@ export const ContactSection: React.FC = () => {
         timestamp: new Date(),
       }
       setMessages((prev) => [...prev, errorMessage])
+
+      webhookLogger.info('Error message added to chat', {
+        component: 'ContactSection',
+        messageId,
+        errorMessageId: errorMessage.id,
+        timestamp: new Date().toISOString(),
+      })
     } finally {
       setIsLoading(false)
+      const totalDuration = Date.now() - requestStartTime
+      webhookLogger.info('Message handling completed', {
+        component: 'ContactSection',
+        messageId,
+        totalDuration: `${totalDuration}ms`,
+        timestamp: new Date().toISOString(),
+      })
     }
   }
 
