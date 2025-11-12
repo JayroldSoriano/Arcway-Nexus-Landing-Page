@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { ContactService } from '@/services/supabase/contact.service'
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -10,11 +11,46 @@ export default function ContactPage() {
     phone: '',
     message: '',
   })
+  const [isLoading, setIsLoading] = useState(false)
+  const [isSuccess, setIsSuccess] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    // Handle form submission here
-    console.log('Form submitted:', formData)
+    setIsLoading(true)
+    setError(null)
+    setIsSuccess(false)
+
+    try {
+      const result = await ContactService.submitLandingPageForm({
+        name: formData.name,
+        email: formData.email,
+        company: formData.company || undefined,
+        phone: formData.phone || undefined,
+        message: formData.message,
+      })
+
+      if ('error' in result && result.error) {
+        setError(result.message)
+        setIsLoading(false)
+        return
+      }
+
+      // Success - reset form
+      setIsSuccess(true)
+      setFormData({
+        name: '',
+        email: '',
+        company: '',
+        phone: '',
+        message: '',
+      })
+      setIsLoading(false)
+    } catch (err) {
+      const error = err as Error
+      setError(error.message || 'An unexpected error occurred')
+      setIsLoading(false)
+    }
   }
 
   const handleChange = (
@@ -24,6 +60,14 @@ export default function ContactPage() {
       ...formData,
       [e.target.name]: e.target.value,
     })
+    // Clear error when user starts typing
+    if (error) {
+      setError(null)
+    }
+    // Clear success state when user starts typing
+    if (isSuccess) {
+      setIsSuccess(false)
+    }
   }
 
   return (
@@ -42,6 +86,19 @@ export default function ContactPage() {
 
             <div className="w-full max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-start">
               <form className="w-full flex flex-col gap-4 text-left" onSubmit={handleSubmit}>
+                {isSuccess && (
+                  <div className="mb-4 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
+                    <p className="text-green-400 text-sm font-medium">
+                      Thank you for your message! We'll get back to you soon.
+                    </p>
+                  </div>
+                )}
+
+                {error && (
+                  <div className="mb-4 p-4 bg-red-500/10 border border-red-500/20 rounded-lg">
+                    <p className="text-red-400 text-sm font-medium">{error}</p>
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-white/80 text-sm font-medium" htmlFor="name">
@@ -122,10 +179,13 @@ export default function ContactPage() {
                 </div>
 
                 <button
-                  className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-5 bg-primary text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors mt-2 shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40"
+                  className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-5 bg-primary text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors mt-2 shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 disabled:opacity-50 disabled:cursor-not-allowed"
                   type="submit"
+                  disabled={isLoading || isSuccess}
                 >
-                  <span className="truncate">Send Message</span>
+                  <span className="truncate">
+                    {isLoading ? 'Sending...' : isSuccess ? 'Message Sent!' : 'Send Message'}
+                  </span>
                 </button>
               </form>
 
