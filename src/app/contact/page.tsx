@@ -77,10 +77,10 @@ export default function ContactPage() {
           <section className="flex flex-col items-center gap-12 px-4 text-center">
             <div className="flex flex-col gap-3">
               <h1 className="text-white text-4xl font-black leading-tight tracking-[-0.033em] sm:text-5xl">
-                Let's Connect
+                Let&apos;s Connect
               </h1>
               <p className="text-white/80 text-base font-normal leading-normal max-w-2xl mx-auto">
-                We're here to answer your questions, discuss your projects, or explore how our AI and automation solutions can empower your business. Fill out the form below or use one of the alternative methods to get in touch.
+                We&apos;re here to answer your questions, discuss your projects, or explore how our AI and automation solutions can empower your business. Fill out the form below or use one of the alternative methods to get in touch.
               </p>
             </div>
 
@@ -89,7 +89,7 @@ export default function ContactPage() {
                 {isSuccess && (
                   <div className="mb-4 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
                     <p className="text-green-400 text-sm font-medium">
-                      Thank you for your message! We'll get back to you soon.
+                      Thank you for your message! We&apos;ll get back to you soon.
                     </p>
                   </div>
                 )}

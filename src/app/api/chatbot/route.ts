@@ -9,6 +9,9 @@ export async function POST(request: NextRequest) {
     info: (message: string, data?: Record<string, unknown>) => {
       console.log(`[API/Chatbot] [INFO] ${message}`, data ? { ...data } : '')
     },
+    warn: (message: string, data?: Record<string, unknown>) => {
+      console.warn(`[API/Chatbot] [WARN] ${message}`, data ? { ...data } : '')
+    },
     error: (message: string, error?: unknown, data?: Record<string, unknown>) => {
       console.error(`[API/Chatbot] [ERROR] ${message}`, {
         error: error instanceof Error ? {

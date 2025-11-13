@@ -32,3 +32,4 @@ CREATE INDEX IF NOT EXISTS idx_landing_page_forms_email ON landing_page_forms(em
 -- Create index on created_at for sorting
 CREATE INDEX IF NOT EXISTS idx_landing_page_forms_created_at ON landing_page_forms(created_at DESC);
 
+

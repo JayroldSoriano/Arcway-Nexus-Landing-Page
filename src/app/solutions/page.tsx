@@ -29,7 +29,7 @@ export default function SolutionsPage() {
                   </h1>
                   <h2 className="text-white/90 text-sm font-normal leading-normal @[480px]:text-base @[480px]:font-normal @[480px]:leading-normal">
                     Harness the power of AI to automate, innovate, and lead your industry. Arcway
-                    Nexus delivers intelligent solutions tailored for tomorrow's challenges.
+                    Nexus delivers intelligent solutions tailored for tomorrow&apos;s challenges.
                   </h2>
                 </div>
                 <Link

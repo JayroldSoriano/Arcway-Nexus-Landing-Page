@@ -1,14 +1,18 @@
-# 1️⃣ Build stage
-FROM node:18-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm install --legacy-peer-deps
-COPY . .
-RUN npm run build
+# Dockerfile
+FROM node:20-alpine AS builder
 
-# 2️⃣ Production stage
-FROM node:18-alpine
 WORKDIR /app
-COPY --from=builder /app ./
+
+# Copy package.json for dependencies
+COPY package.json ./
+RUN npm ci --only=production
+
+# Copy Next.js build and public folder
+COPY .next ./.next
+COPY public ./public
+COPY next.config.js ./next.config.js
+
 EXPOSE 3000
-CMD ["npm", "start"]
+
+# Start the Next.js production server
+CMD ["npx", "next", "start", "-p", "3000"]

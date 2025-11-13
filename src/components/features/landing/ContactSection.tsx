@@ -546,7 +546,7 @@ export const ContactSection: React.FC = () => {
         <div className="@container flex flex-col items-center gap-8 text-center">
           <div className="flex flex-col gap-3">
             <h2 className="text-white text-3xl font-bold leading-tight @[480px]:text-4xl @[480px]:font-black @[480px]:leading-tight @[480px]:tracking-[-0.033em]">
-              Let's Build the Future Together
+              Let&apos;s Build the Future Together
             </h2>
             <p className="text-white/80 text-base font-normal leading-normal max-w-xl mx-auto">
               Have a project in mind or want to learn more about our services?
@@ -652,7 +652,7 @@ export const ContactSection: React.FC = () => {
                 {isMessageLimitReached && (
                   <div className="mt-3 text-center">
                     <p className="text-white/60 text-sm mb-2">
-                      You've reached the message limit. Please use our contact form for more assistance.
+                      You&apos;ve reached the message limit. Please use our contact form for more assistance.
                     </p>
                     <Link
                       href="/contact"

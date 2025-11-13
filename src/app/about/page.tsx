@@ -72,7 +72,7 @@ export default function AboutPage() {
                   <h3 className="text-white text-lg font-bold leading-tight">Innovation</h3>
                   <p className="text-[#9e9cba] text-sm font-normal leading-normal">
                     We constantly explore the frontiers of AI to deliver creative, forward-thinking
-                    solutions that redefine what's possible.
+                    solutions that redefine what&apos;s possible.
                   </p>
                 </div>
               </div>
@@ -121,7 +121,7 @@ export default function AboutPage() {
           <section className="flex flex-col items-center gap-8 px-4 py-16 text-center mt-12 md:mt-24">
             <div className="flex flex-col gap-3">
               <h2 className="text-white text-3xl font-bold leading-tight tracking-[-0.033em]">
-                Let's Build the Future Together
+                Let&apos;s Build the Future Together
               </h2>
               <p className="text-white/80 text-base font-normal leading-normal max-w-xl mx-auto">
                 Ready to transform your business with AI? Reach out and our team will be in touch
